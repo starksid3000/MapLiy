@@ -1,8 +1,3 @@
-Here is an updated **GitHub-ready README.md** written in clean HTML style (fully compatible with GitHub rendering):
-
----
-
-```html
 <h1 align="center">🗺️ MapLiy</h1>
 
 <p align="center">
