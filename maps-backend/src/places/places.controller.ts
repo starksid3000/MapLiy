@@ -13,6 +13,7 @@ export class PlacesController {
     async getAll() {
         return this.placesService.findAll();
     }
+    
 
     /**
      * GET /places/nearby?latitude=..&longitude=..&radius=..
@@ -59,11 +60,21 @@ export class PlacesController {
      */
     @Post()
     async createPlace(
-        @Body('name') name: string,
-        @Body('latitude') latitude: number,
-        @Body('longitude') longitude: number,
+    @Body('name') name: string,
+    @Body('latitude') latitude: number,
+    @Body('longitude') longitude: number,
+    @Body('businessNature') businessNature?: string,
+    @Body('rating') rating?: number,
+    @Body('imageUrl') imageUrl?: string,
     ) {
-        return this.placesService.createPlace(name, latitude, longitude);
+    return this.placesService.createPlace(
+        name,
+        latitude,
+        longitude,
+        businessNature,
+        rating,
+        imageUrl,
+    );
     }
 
     // Add this inside the class

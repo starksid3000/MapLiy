@@ -59,6 +59,7 @@ export default function MapView() {
         setUserLocation({ lat: latitude, lng: longitude });
       },
       (err) => console.error('Geolocation error:', err)
+      
     );
   }, []);
 

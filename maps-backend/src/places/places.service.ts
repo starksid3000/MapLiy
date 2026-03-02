@@ -1,5 +1,11 @@
+/* eslint-disable @typescript-eslint/no-unsafe-return */
+/* eslint-disable @typescript-eslint/no-unsafe-assignment */
+/* eslint-disable @typescript-eslint/no-unsafe-call */
+/* eslint-disable @typescript-eslint/no-unsafe-member-access */
+/* eslint-disable prettier/prettier */
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import axios from 'axios';
 
 export interface NearbyPlace {
   id: string;
@@ -21,18 +27,35 @@ export class PlacesService {
   /**
    * Create a place with latitude and longitude
    */
-  async createPlace(name: string, latitude: number, longitude: number) {
-    await this.prisma.$executeRaw`
-      INSERT INTO "Place"(id, name, location, "createdAt")
-      VALUES (
+async createPlace(
+  name: string,
+  latitude: number,
+  longitude: number,
+  businessNature?: string,
+  rating?: number,
+  imageUrl?: string,
+) {
+
+  const address = await this.getAddressFromCoordinates(latitude, longitude);
+
+  return this.prisma.$executeRaw`
+    INSERT INTO "Place"
+      (id, name, location, address, "businessNature", rating, "imageUrl", "createdAt", "updatedAt")
+    VALUES
+      (
         gen_random_uuid(),
         ${name},
         ST_SetSRID(ST_MakePoint(${longitude}, ${latitude}), 4326),
+        ${address},
+        ${businessNature},
+        ${rating},
+        ${imageUrl},
+        NOW(),
         NOW()
       )
-    `;
-    return { success: true };
-  }
+    RETURNING *
+  `;
+}
 
   /**
    * Get all places (with lat/lng extracted)
@@ -82,7 +105,7 @@ export class PlacesService {
     ORDER BY distance
   `;
 
-    return places.map(p => ({
+    return places.map((p) => ({
       ...p,
       distance: Number(p.distance),
     }));
@@ -96,6 +119,7 @@ export class PlacesService {
     userLng: number,
     limit = 100,
   ): Promise<NearbyPlace[]> {
+
 
     return this.prisma.$queryRaw<NearbyPlace[]>`
     SELECT
@@ -133,4 +157,29 @@ export class PlacesService {
     return { success: true };
   }
 
+  private async getAddressFromCoordinates(
+  latitude: number,
+  longitude: number,
+): Promise<string | null> {
+  try {
+    const response = await axios.get(
+      'https://nominatim.openstreetmap.org/reverse',
+      {
+        params: {
+          format: 'json',
+          lat: latitude,
+          lon: longitude,
+        },
+        headers: {
+          'User-Agent': 'MapLiy',
+        },
+      },
+    );
+
+    return response.data.display_name || null;
+  } catch (error) {
+    console.error('Reverse geocoding failed:', error.message);
+    return null;
+  }
+}
 }
