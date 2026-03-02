@@ -1,0 +1,24 @@
+{
+  "name": "mapliy",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "dev": "concurrently \"npm run start --prefix maps-backend\" \"npm run dev --prefix maps-frontend\""
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/starksid3000/MapLiy.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/starksid3000/MapLiy/issues"
+  },
+  "homepage": "https://github.com/starksid3000/MapLiy#readme",
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}

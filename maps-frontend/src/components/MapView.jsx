@@ -137,8 +137,46 @@ export default function MapView() {
             }}
           >
             <Popup>
-              {place.name}
-              {isNearest && <div><strong>Nearest</strong></div>}
+              <div style={{ width: "220px" }}>
+                {place.imageUrl && (
+                  <img
+                    src={place.imageUrl}
+                    alt={place.name}
+                    style={{
+                      width: "100%",
+                      height: "120px",
+                      objectFit: "cover",
+                      borderRadius: "8px",
+                      marginBottom: "8px"
+                    }}
+                  />
+                )}
+
+                <h3 style={{ margin: "4px 0" }}>
+                  {place.name}
+                  {isNearest && (
+                    <span style={{ color: "red", marginLeft: "6px" }}>
+                      ⭐ Nearest
+                    </span>
+                  )}
+                </h3>
+
+                <p style={{ margin: "4px 0", fontSize: "14px" }}>
+                  📍 {place.address || "No address"}
+                </p>
+
+                <p style={{ margin: "4px 0", fontSize: "14px" }}>
+                  🏢 {place.businessNature || "Business info not available"}
+                </p>
+
+                <p style={{ margin: "4px 0", fontSize: "14px" }}>
+                  ⭐ {place.rating ? place.rating.toFixed(1) : "No rating"}
+                </p>
+
+                <p style={{ margin: "4px 0", fontSize: "13px", color: "#666" }}>
+                  📏 {(place.distance / 1000).toFixed(2)} km away
+                </p>
+              </div>
             </Popup>
           </Marker>
         );

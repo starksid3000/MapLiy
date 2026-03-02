@@ -4,7 +4,14 @@ import { PrismaService } from '../prisma/prisma.service';
 export interface NearbyPlace {
   id: string;
   name: string;
+  latitude: number;
+  longitude: number;
   distance: number;
+
+  address?: string;
+  businessNature?: string;
+  rating?: number;
+  imageUrl?: string;
 }
 
 @Injectable()
@@ -51,31 +58,32 @@ export class PlacesService {
     longitude: number,
     radius = 5000,
   ): Promise<NearbyPlace[]> {
-    const places = await this.prisma.$queryRaw<{
-      id: string;
-      name: string;
-      distance: string;
-    }[]>`
-      SELECT 
-        id,
-        name,
-        ST_Distance(
-          location,
-          ST_SetSRID(ST_MakePoint(${longitude}, ${latitude}), 4326)
-        )::double precision AS distance
-      FROM "Place"
-      WHERE ST_DWithin(
-        location,
-        ST_SetSRID(ST_MakePoint(${longitude}, ${latitude}), 4326),
-        ${radius}
-      )
-      ORDER BY distance
-    `;
 
-    // Convert distance to number
-    return places.map((p) => ({
-      id: p.id,
-      name: p.name,
+    const places = await this.prisma.$queryRaw<NearbyPlace[]>`
+    SELECT
+      id,
+      name,
+      address,
+      "businessNature",
+      rating,
+      "imageUrl",
+      ST_X(location::geometry) AS longitude,
+      ST_Y(location::geometry) AS latitude,
+      ST_Distance(
+        location,
+        ST_SetSRID(ST_MakePoint(${longitude}, ${latitude}), 4326)
+      ) AS distance
+    FROM "Place"
+    WHERE ST_DWithin(
+      location,
+      ST_SetSRID(ST_MakePoint(${longitude}, ${latitude}), 4326),
+      ${radius}
+    )
+    ORDER BY distance
+  `;
+
+    return places.map(p => ({
+      ...p,
       distance: Number(p.distance),
     }));
   }
@@ -93,6 +101,10 @@ export class PlacesService {
     SELECT
       id,
       name,
+      address,
+      "businessNature",
+      rating,
+      "imageUrl",
       ST_X(location::geometry) AS longitude,
       ST_Y(location::geometry) AS latitude,
       ST_Distance(
@@ -100,8 +112,13 @@ export class PlacesService {
         ST_SetSRID(ST_MakePoint(${userLng}, ${userLat}), 4326)
       ) AS distance
     FROM "Place"
-    WHERE ST_X(location::geometry) BETWEEN ${swLng} AND ${neLng}
-      AND ST_Y(location::geometry) BETWEEN ${swLat} AND ${neLat}
+    WHERE location && ST_MakeEnvelope(
+      ${swLng},
+      ${swLat},
+      ${neLng},
+      ${neLat},
+      4326
+    )
     ORDER BY distance
     LIMIT ${limit}
   `;

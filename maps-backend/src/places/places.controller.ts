@@ -1,9 +1,18 @@
+/* eslint-disable prettier/prettier */
 import { Controller, Get, Query, Post, Body, Delete, Param } from '@nestjs/common';
 import { PlacesService, NearbyPlace } from './places.service';
 
 @Controller('places')
 export class PlacesController {
     constructor(private readonly placesService: PlacesService) { }
+
+    /**
+     * GET /places
+     */
+    @Get()
+    async getAll() {
+        return this.placesService.findAll();
+    }
 
     /**
      * GET /places/nearby?latitude=..&longitude=..&radius=..
