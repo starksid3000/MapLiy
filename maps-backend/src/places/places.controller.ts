@@ -13,7 +13,7 @@ export class PlacesController {
     async getAll() {
         return this.placesService.findAll();
     }
-    
+
 
     /**
      * GET /places/nearby?latitude=..&longitude=..&radius=..
@@ -55,32 +55,56 @@ export class PlacesController {
     }
 
     /**
-     * POST /places
-     * Body: { name: string, latitude: number, longitude: number }
+     * GET /places/search?q=..&businessNature=..
+     * Case-insensitive search with optional business nature filter
      */
+    @Get('search')
+    async searchPlaces(
+        @Query('q') query: string,
+        @Query('businessNature') businessNature?: string,
+    ) {
+        if (!query || query.trim() === '') {
+            return [];
+        }
+        return this.placesService.searchPlaces(query, businessNature);
+    }
+
+    /**
+     * GET /places/business-natures
+     * Returns a list of distinct business nature values
+     */
+    @Get('business-natures')
+    async getBusinessNatures() {
+        return this.placesService.getDistinctBusinessNatures();
+    }
+
+    //POST /places/backfill-natures
+    @Post('backfill-natures')
+    async backfillNatures() {
+        return this.placesService.backfillBusinessNatures();
+    }
+
+    // POST /places
     @Post()
     async createPlace(
-    @Body('name') name: string,
-    @Body('latitude') latitude: number,
-    @Body('longitude') longitude: number,
-    @Body('businessNature') businessNature?: string,
-    @Body('rating') rating?: number,
-    @Body('imageUrl') imageUrl?: string,
+        @Body('name') name: string,
+        @Body('latitude') latitude: number,
+        @Body('longitude') longitude: number,
+        @Body('businessNature') businessNature?: string,
+        @Body('rating') rating?: number,
+        @Body('imageUrl') imageUrl?: string,
     ) {
-    return this.placesService.createPlace(
-        name,
-        latitude,
-        longitude,
-        businessNature,
-        rating,
-        imageUrl,
-    );
+        return this.placesService.createPlace(
+            name,
+            latitude,
+            longitude,
+            businessNature,
+            rating,
+            imageUrl,
+        );
     }
 
     // Add this inside the class
-    /**
-     * DELETE /places/:id
-     */
     @Delete(':id')
     async deletePlace(@Param('id') id: string) {
         return this.placesService.deletePlace(id);

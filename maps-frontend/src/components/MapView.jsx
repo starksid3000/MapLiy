@@ -1,32 +1,62 @@
 // src/MapView.jsx
-import React, { useEffect, useState } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, useMapEvent, useMap } from 'react-leaflet';
-import L from 'leaflet';
-import axios from 'axios';
-import 'leaflet/dist/leaflet.css';
+import React, { useEffect, useState, useCallback } from "react";
+import {
+  MapContainer,
+  TileLayer,
+  Marker,
+  Popup,
+  useMapEvent,
+  useMap,
+} from "react-leaflet";
+import L from "leaflet";
+import axios from "axios";
+import "leaflet/dist/leaflet.css";
+import SearchBar from "./SearchBar";
 
 // Default marker
 const defaultIcon = new L.Icon({
-  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+  iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
   iconSize: [25, 41],
   iconAnchor: [12, 41],
 });
 
 // Red marker for nearest location
 const nearestIcon = new L.Icon({
-  iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-red.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+  iconUrl:
+    "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-red.png",
+  shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
   iconSize: [25, 41],
   iconAnchor: [12, 41],
 });
 
 // Larger red marker on hover
 const hoverIcon = new L.Icon({
-  iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-red.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+  iconUrl:
+    "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-red.png",
+  shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
   iconSize: [35, 56],
   iconAnchor: [17, 56],
 });
+
+// Green marker for search-selected place
+const selectedIcon = new L.Icon({
+  iconUrl:
+    "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-green.png",
+  shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
+  iconSize: [30, 48],
+  iconAnchor: [15, 48],
+});
+
+// Helper component: fly map to a position
+function FlyToPlace({ lat, lng }) {
+  const map = useMap();
+  useEffect(() => {
+    if (lat && lng) {
+      map.flyTo([lat, lng], 16, { duration: 1.0 });
+    }
+  }, [lat, lng, map]);
+  return null;
+}
 
 // Sets initial bounds on mount AND tracks map movement
 function MapBoundsInitializer({ onBoundsChange }) {
@@ -37,7 +67,7 @@ function MapBoundsInitializer({ onBoundsChange }) {
     onBoundsChange(map.getBounds());
   }, [map, onBoundsChange]);
 
-  useMapEvent('moveend', (e) => {
+  useMapEvent("moveend", (e) => {
     onBoundsChange(e.target.getBounds());
   });
 
@@ -48,6 +78,8 @@ export default function MapView() {
   const [places, setPlaces] = useState([]);
   const [nearestPlaceId, setNearestPlaceId] = useState(null);
   const [hoveredPlaceId, setHoveredPlaceId] = useState(null);
+  const [selectedPlaceId, setSelectedPlaceId] = useState(null);
+  const [flyTarget, setFlyTarget] = useState(null);
   const [userLocation, setUserLocation] = useState(null);
   const [bounds, setBounds] = useState(null);
 
@@ -58,8 +90,7 @@ export default function MapView() {
         const { latitude, longitude } = position.coords;
         setUserLocation({ lat: latitude, lng: longitude });
       },
-      (err) => console.error('Geolocation error:', err)
-      
+      (err) => console.error("Geolocation error:", err),
     );
   }, []);
 
@@ -69,7 +100,7 @@ export default function MapView() {
 
     const fetchPlaces = async () => {
       try {
-        const res = await axios.get('http://localhost:3000/places/viewport', {
+        const res = await axios.get("http://localhost:3000/places/viewport", {
           params: {
             swLat: bounds.getSouthWest().lat,
             swLng: bounds.getSouthWest().lng,
@@ -96,13 +127,19 @@ export default function MapView() {
     fetchPlaces();
   }, [bounds, userLocation]);
 
+  // Handle search result selection
+  const handlePlaceSelect = useCallback((place) => {
+    setSelectedPlaceId(place.id);
+    setFlyTarget({ lat: place.latitude, lng: place.longitude });
+  }, []);
+
   if (!userLocation) return <div>Loading map...</div>;
 
   return (
     <MapContainer
       center={[userLocation.lat, userLocation.lng]}
       zoom={13}
-      style={{ height: '100vh', width: '100%' }}
+      style={{ height: "100vh", width: "100%" }}
     >
       <TileLayer
         attribution='&copy; <a href="https://osm.org/copyright">OpenStreetMap</a>'
@@ -110,6 +147,8 @@ export default function MapView() {
       />
 
       <MapBoundsInitializer onBoundsChange={setBounds} />
+      <SearchBar onPlaceSelect={handlePlaceSelect} />
+      {flyTarget && <FlyToPlace lat={flyTarget.lat} lng={flyTarget.lng} />}
 
       {/* User marker */}
       <Marker position={[userLocation.lat, userLocation.lng]}>
@@ -120,17 +159,20 @@ export default function MapView() {
       {places.map((place) => {
         const isNearest = place.id === nearestPlaceId;
         const isHovered = place.id === hoveredPlaceId;
+        const isSelected = place.id === selectedPlaceId;
 
         return (
           <Marker
             key={place.id}
             position={[place.latitude, place.longitude]}
             icon={
-              isHovered
-                ? hoverIcon
-                : isNearest
-                  ? nearestIcon
-                  : defaultIcon
+              isSelected
+                ? selectedIcon
+                : isHovered
+                  ? hoverIcon
+                  : isNearest
+                    ? nearestIcon
+                    : defaultIcon
             }
             eventHandlers={{
               mouseover: () => setHoveredPlaceId(place.id),
@@ -148,7 +190,7 @@ export default function MapView() {
                       height: "120px",
                       objectFit: "cover",
                       borderRadius: "8px",
-                      marginBottom: "8px"
+                      marginBottom: "8px",
                     }}
                   />
                 )}
