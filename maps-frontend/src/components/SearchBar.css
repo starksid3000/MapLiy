@@ -93,6 +93,25 @@
     background: rgba(239, 68, 68, 0.12);
     color: #ef4444;
 }
+.filter-nav-btn{
+    padding: 0px 0px;
+    border: none;
+    border-radius: 14px;
+    font-size: 16px;
+    cursor: pointer;
+    background: rgba(255, 255, 255, 0.82);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow:
+        0 4px 24px rgba(0, 0, 0, 0.08),
+        0 1px 3px rgba(0, 0, 0, 0.06),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+    transition: all 0.25s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 46px; 
+}
 
 /* ─── Filter Button ─── */
 .filter-toggle-btn {
